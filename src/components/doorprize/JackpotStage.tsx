@@ -6,6 +6,7 @@ import { THEME_PALETTES } from '@/lib/doorprize-themes';
 import { PrizeSelectorModal } from './PrizeSelectorModal';
 import { doorprizeSound } from '@/lib/doorprize-audio';
 import { broadcastSyncMessage, saveLatestSyncState } from '@/lib/doorprize-sync';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import {
   Sparkles,
   Trophy,
@@ -387,9 +388,9 @@ export const JackpotStage: React.FC<JackpotStageProps> = ({
 
   const displayScreenUrl = typeof window !== 'undefined' ? `${window.location.origin}/on-air` : 'http://localhost:3002/on-air';
 
-  const handleCopyScreenUrl = () => {
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(displayScreenUrl);
+  const handleCopyScreenUrl = async () => {
+    const copied = await copyTextToClipboard(displayScreenUrl);
+    if (copied) {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2000);
     }

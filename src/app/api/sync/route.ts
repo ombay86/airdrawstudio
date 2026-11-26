@@ -5,6 +5,7 @@ import {
   getLatestState,
   getLatestMessage,
 } from '@/lib/server-sync-bus';
+import { getServerSession } from '@/lib/server-auth';
 import { SyncMessage } from '@/lib/doorprize-types';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const session = getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized: operator login required' },
+      { status: 401, headers: CORS_HEADERS }
+    );
+  }
+
   try {
     const message: SyncMessage = await req.json();
     if (!message || !message.type) {

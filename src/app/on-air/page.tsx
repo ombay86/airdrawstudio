@@ -75,7 +75,7 @@ export default function DedicatedOnAirPage() {
 
   // Screen layout & styling params
   const [bgMode, setBgMode] = useState<'default' | 'transparent' | 'black'>('default');
-  const [backdropUrl, setBackdropUrl] = useState<string>('/backdrops/PTBI_Background.png');
+  const [backdropUrl, setBackdropUrl] = useState<string>('');
   const [aspectRatioStr, setAspectRatioStr] = useState<string>('10 / 3.5');
   const [boxDimensions, setBoxDimensions] = useState<{ width: string; height: string }>({
     width: '100vw',
@@ -421,17 +421,34 @@ export default function DedicatedOnAirPage() {
           ...stageBackgroundStyle,
         }}
       >
-        {/* 1. TOP HEADER: EVENT LOGO AREA (Logo Bank Indonesia & Keterangan Acara) */}
+        {/* 1. TOP HEADER: EVENT LOGO AREA (Dinamis dari Kustomisasi Studio) */}
         <div className="w-full flex-1 max-h-[36%] flex items-center justify-center shrink-0 pt-1 pb-1 z-20">
-          <img
-            src="/logos/PTBI_Logo.png"
-            alt="Event Logo Area - Pertemuan Tahunan Bank Indonesia 2026"
-            className="h-16 sm:h-20 md:h-28 lg:h-36 max-h-full max-w-[580px] sm:max-w-[680px] lg:max-w-[820px] w-auto object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.7)] pointer-events-none"
-            onError={(e) => {
-              // Fallback jika logo PNG belum termuat
-              e.currentTarget.style.display = 'none';
-            }}
-          />
+          {config.logoUrl ? (
+            <img
+              src={config.logoUrl}
+              alt={config.eventName || 'Event Logo'}
+              className="h-16 sm:h-20 md:h-28 lg:h-36 max-h-full max-w-[580px] sm:max-w-[680px] lg:max-w-[820px] w-auto object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.7)] pointer-events-none"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="text-center px-4">
+              {config.eventBadge && (
+                <span className="inline-block text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-amber-300 bg-amber-500/15 border border-amber-400/40 px-3 py-0.5 rounded-full mb-1">
+                  {config.eventBadge}
+                </span>
+              )}
+              <h1 className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]">
+                {config.eventName || 'DOORPRIZE LIVE STAGE'}
+              </h1>
+              {config.eventSubtitle && (
+                <p className="text-xs sm:text-sm md:text-base font-semibold text-amber-200/90 mt-0.5 drop-shadow">
+                  {config.eventSubtitle}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 2. PLAKAT METALIK "DOORPRIZE" (1/3 bagian bawah masuk ke dalam tirai, 2/3 berada di luar) */}

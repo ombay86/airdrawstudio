@@ -3,18 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoginPage } from '@/components/doorprize/LoginPage';
-import { isAuthenticated, AuthSession } from '@/lib/doorprize-auth';
+import { fetchServerSession, AuthSession } from '@/lib/doorprize-auth';
 
 export default function StandaloneLoginPage() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated()) {
-      router.replace('/');
-    } else {
-      setChecked(true);
-    }
+    let active = true;
+    fetchServerSession().then((session) => {
+      if (!active) return;
+      if (session) {
+        router.replace('/');
+      } else {
+        setChecked(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   if (!checked) {

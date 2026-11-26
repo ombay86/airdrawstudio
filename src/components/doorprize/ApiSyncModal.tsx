@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import {
   Globe,
   Key,
@@ -152,7 +153,7 @@ export const ApiSyncModal: React.FC<ApiSyncModalProps> = ({
 }`;
 
   const handleCopySampleJson = () => {
-    navigator.clipboard?.writeText(sampleJsonStructure);
+    copyTextToClipboard(sampleJsonStructure);
     setCopiedFormat(true);
     setTimeout(() => setCopiedFormat(false), 2000);
   };

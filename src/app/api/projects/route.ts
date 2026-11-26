@@ -10,6 +10,11 @@ export const dynamic = 'force-dynamic';
  * Mengambil seluruh proyek dari Cloud Database Neon Postgres.
  */
 export async function GET() {
+  const session = getServerSession();
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json({
       success: false,

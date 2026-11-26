@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { EventProject } from '@/lib/doorprize-types';
 import {
   loadAllProjects,
@@ -43,6 +43,12 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectTemplate, setNewProjectTemplate] = useState<'empty' | 'kkb-bif'>('empty');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setProjects(loadAllProjects());
+    }
+  }, [isOpen, activeProject.id]);
 
   if (!isOpen) return null;
 

@@ -8,7 +8,7 @@ export const DEFAULT_EVENT_CONFIG: EventConfig = {
   eventName: 'DOORPRIZE JACKPOT ARENA',
   eventBadge: 'KKB x BIF 2026',
   eventSubtitle: 'Afternoon Tea Edition',
-  logoUrl: '/Event Title@4x_putih.png',
+  logoUrl: '',
   themeColor: 'blue',
   curtainColor: 'red',
 };

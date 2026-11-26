@@ -13,6 +13,7 @@ import {
   getScreenUrl,
   DEFAULT_SCREENS,
 } from '@/lib/doorprize-screens';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import {
   Tv,
   Plus,
@@ -45,7 +46,7 @@ export const DisplayScreenManager: React.FC = () => {
   const [formHeight, setFormHeight] = useState(1080);
   const [formShowCurtain, setFormShowCurtain] = useState(true);
   const [formBgMode, setBgModeState] = useState<'default' | 'black' | 'transparent'>('default');
-  const [formBackdropUrl, setFormBackdropUrl] = useState<string>('/backdrops/KV-PTBI-2026-FINAL.jpg');
+  const [formBackdropUrl, setFormBackdropUrl] = useState<string>('');
   const [formDesc, setFormDesc] = useState('');
 
   const refreshScreens = () => {
@@ -56,10 +57,10 @@ export const DisplayScreenManager: React.FC = () => {
     refreshScreens();
   }, []);
 
-  const handleCopy = (screen: DisplayScreen) => {
+  const handleCopy = async (screen: DisplayScreen) => {
     const url = getScreenUrl(screen);
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(url);
+    const copied = await copyTextToClipboard(url);
+    if (copied) {
       setCopiedId(screen.id);
       setTimeout(() => setCopiedId(null), 2000);
     }
@@ -73,7 +74,7 @@ export const DisplayScreenManager: React.FC = () => {
     setFormHeight(1080);
     setFormShowCurtain(true);
     setBgModeState('default');
-    setFormBackdropUrl('/backdrops/KV-PTBI-2026-FINAL.jpg');
+    setFormBackdropUrl('');
     setFormDesc('');
     setIsModalOpen(true);
   };
@@ -86,7 +87,7 @@ export const DisplayScreenManager: React.FC = () => {
     setFormHeight(screen.height);
     setFormShowCurtain(screen.showCurtain);
     setBgModeState(screen.bgMode);
-    setFormBackdropUrl(screen.backdropUrl || '/backdrops/KV-PTBI-2026-FINAL.jpg');
+    setFormBackdropUrl(screen.backdropUrl || '');
     setFormDesc(screen.description || '');
     setIsModalOpen(true);
   };
@@ -559,20 +560,22 @@ export const DisplayScreenManager: React.FC = () => {
                     <Sparkles className="w-3.5 h-3.5 text-blue-500" />
                     <span>Gambar Backdrop Layar (Kustomisasi Panggung)</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setFormBackdropUrl('/backdrops/PTBI_Background.png')}
-                    className="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline"
-                  >
-                    Pakai Backdrop Panggung (10:3.5)
-                  </button>
+                  {formBackdropUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setFormBackdropUrl('')}
+                      className="text-[10px] font-bold text-rose-500 hover:underline"
+                    >
+                      Hapus Backdrop
+                    </button>
+                  )}
                 </div>
                 <div className="flex gap-2 items-center">
                   <input
                     type="text"
                     value={formBackdropUrl}
                     onChange={(e) => setFormBackdropUrl(e.target.value)}
-                    placeholder="URL gambar atau /backdrops/KV-PTBI-2026-FINAL.jpg"
+                    placeholder="URL gambar (https://...) atau klik Upload"
                     className="flex-1 text-xs p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <label className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer shrink-0 transition-colors">
