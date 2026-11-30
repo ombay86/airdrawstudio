@@ -44,14 +44,17 @@ export function broadcastSyncMessage(message: SyncMessage) {
     localStorage.setItem(STORAGE_SYNC_KEY, JSON.stringify(msgWithMeta));
   } catch {}
 
-  // 3. Send to Server for Cross-Device LAN Realtime Sync (PC-to-PC / vMix / OBS)
-  try {
-    fetch('/api/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(msgWithMeta),
-    }).catch(() => {});
-  } catch {}
+  // 3. Send to Server for Cross-Device LAN / Cloud (Vercel + Neon) Realtime Sync
+  // Skip high-frequency CMD_SPIN_TICK over HTTP; remote On-Air runs smooth local reel from CMD_SPIN_START
+  if (msgWithMeta.type !== 'CMD_SPIN_TICK') {
+    try {
+      fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msgWithMeta),
+      }).catch(() => {});
+    } catch {}
+  }
 }
 
 export function saveLatestSyncState(state: OnAirSyncState) {
@@ -175,7 +178,41 @@ export function subscribeToSyncMessages(onMessage: (msg: SyncMessage) => void): 
     } catch {}
   }
 
+  // 4. Serverless-Safe Cloud DB Sync Poll (guarantees Vercel multi-instance sync via Neon Postgres)
+  let lastSeq = -1;
+  let isPollInFlight = false;
+  const cloudPollInterval = setInterval(async () => {
+    if (isPollInFlight) return;
+    isPollInFlight = true;
+    try {
+      const res = await fetch('/api/sync', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const seq = typeof data?.seq === 'number' ? data.seq : 0;
+        if (lastSeq === -1) {
+          lastSeq = seq;
+        } else if (seq !== lastSeq) {
+          lastSeq = seq;
+          if (data?.latestMessage && data.latestMessage.type) {
+            handleDedupedMessage(data.latestMessage);
+          } else if (data?.latestState) {
+            handleDedupedMessage({
+              type: 'SYNC_FULL_STATE',
+              payload: data.latestState,
+              timestamp: data.timestamp || Date.now(),
+            });
+          }
+        }
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      isPollInFlight = false;
+    }
+  }, 550);
+
   return () => {
+    clearInterval(cloudPollInterval);
     if (ch) {
       ch.removeEventListener('message', handleBcMessage);
     }

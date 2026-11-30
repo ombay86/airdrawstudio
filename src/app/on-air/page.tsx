@@ -246,6 +246,14 @@ export default function DedicatedOnAirPage() {
 
   // 3. Listen to live sync messages from Operator Console
   useEffect(() => {
+    let localSpinTimer: ReturnType<typeof setInterval> | null = null;
+    const stopLocalSpin = () => {
+      if (localSpinTimer) {
+        clearInterval(localSpinTimer);
+        localSpinTimer = null;
+      }
+    };
+
     const unsubscribe = subscribeToSyncMessages((msg: SyncMessage) => {
       setIsConnected(true);
 
@@ -263,8 +271,9 @@ export default function DedicatedOnAirPage() {
           if (state.allPrizes && state.allPrizes.length > 0) setPrizes(state.allPrizes);
           setSelectedPrize(state.selectedPrize ?? null);
           setIsCurtainClosed(state.isCurtainClosed ?? false);
+          if (!state.isSpinning) stopLocalSpin();
           setIsSpinning(state.isSpinning ?? false);
-          setSpinningCandidate(state.spinningCandidate ?? null);
+          if (state.spinningCandidate) setSpinningCandidate(state.spinningCandidate);
           setWinnerCandidate(state.winnerCandidate ?? null);
           setWinnerModalOpen(state.winnerModalOpen ?? false);
           setConfirmedWinner(state.confirmedWinner ?? null);
@@ -275,15 +284,32 @@ export default function DedicatedOnAirPage() {
         case 'CMD_SPIN_START': {
           // Ketika pengundian dimulai:
           // Card hadiah menghilang dan tirai terbuka!
+          stopLocalSpin();
           setIsCurtainClosed(false);
           setIsSpinning(true);
           setWinnerModalOpen(false);
           setWinnerCandidate(null);
           doorprizeSound.playLeverPull();
+
+          // Smooth local 60fps reel animation for remote / Vercel On-Air screens
+          const candidates: Attendee[] = Array.isArray(msg.payload?.sampleCandidates)
+            ? msg.payload.sampleCandidates
+            : [];
+          if (candidates.length > 0) {
+            let idx = 0;
+            localSpinTimer = setInterval(() => {
+              const cand = candidates[idx % candidates.length];
+              idx++;
+              setSpinningCandidate(cand);
+              doorprizeSound.playTick();
+            }, 85);
+          }
           break;
         }
 
         case 'CMD_SPIN_TICK': {
+          // If local BroadcastChannel ticks arrive, prefer them over local timer
+          stopLocalSpin();
           if (msg.payload?.candidate) {
             setSpinningCandidate(msg.payload.candidate);
             doorprizeSound.playTick();
@@ -292,6 +318,7 @@ export default function DedicatedOnAirPage() {
         }
 
         case 'CMD_SPIN_FINISH': {
+          stopLocalSpin();
           setIsSpinning(false);
           doorprizeSound.playDing();
           if (msg.payload?.winner) {
@@ -302,6 +329,7 @@ export default function DedicatedOnAirPage() {
         }
 
         case 'CMD_CONFIRM_WINNER': {
+          stopLocalSpin();
           setIsSpinning(false);
           setIsCurtainClosed(false);
           setWinnerCandidate(null);
@@ -315,6 +343,7 @@ export default function DedicatedOnAirPage() {
         }
 
         case 'CMD_CURTAIN_TOGGLE': {
+          stopLocalSpin();
           setIsCurtainClosed(msg.payload.isClosed);
           doorprizeSound.playCurtain();
           if (msg.payload.isClosed) {
@@ -344,7 +373,10 @@ export default function DedicatedOnAirPage() {
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      stopLocalSpin();
+      unsubscribe();
+    };
   }, []);
 
   // 4. Infinite Prize List: Repeated N times so the selected prize is ALWAYS centered without edge limits

@@ -42,5 +42,14 @@ export async function ensureDoorprizeTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS doorprize_sync_state (
+      channel TEXT PRIMARY KEY,
+      latest_state JSONB,
+      latest_message JSONB,
+      seq BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
   tableEnsured = true;
 }

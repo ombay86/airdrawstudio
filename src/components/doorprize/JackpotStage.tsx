@@ -230,10 +230,21 @@ export const JackpotStage: React.FC<JackpotStageProps> = ({
     setSpinPhase('spinning');
     setIsCurtainClosed(false);
 
-    // Broadcast spin start to On-Air screens
+    // Broadcast spin start to On-Air screens (include lightweight candidate sample for smooth Vercel reel animation)
+    const sampleCandidates = eligibleAttendees.slice(0, 40).map((a) => ({
+      id: a.id,
+      no: a.no,
+      name: a.name,
+      position: a.position,
+      organization: a.organization,
+      classification: a.classification,
+      isPresent: a.isPresent,
+      isWinner: a.isWinner,
+    }));
+
     broadcastSyncMessage({
       type: 'CMD_SPIN_START',
-      payload: { prize: activePrize, duration: durationMode },
+      payload: { prize: activePrize, duration: durationMode, sampleCandidates },
       timestamp: Date.now(),
     });
 
