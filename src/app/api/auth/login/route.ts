@@ -41,10 +41,14 @@ export async function POST(req: NextRequest) {
       session: sessionPayload,
     });
 
+    const isHttps =
+      req.nextUrl.protocol === 'https:' ||
+      req.headers.get('x-forwarded-proto') === 'https';
+
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production' && req.nextUrl.protocol === 'https:',
+      secure: process.env.NODE_ENV === 'production' && isHttps,
       path: '/',
       maxAge: 7 * 24 * 60 * 60, // 7 hari
     });

@@ -67,14 +67,26 @@ export function getServerSession(): ServerSessionPayload | null {
   }
 }
 
+function cleanEnvValue(val: string | undefined, fallback: string): string {
+  if (!val) return fallback;
+  const trimmed = val.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim() || fallback;
+  }
+  return trimmed || fallback;
+}
+
 export function verifyOperatorCredentials(username: string, password: string): {
   valid: boolean;
   user?: { username: string; name: string; role: string };
 } {
-  const envUser = (process.env.OPERATOR_USERNAME || 'gmsco').trim().toLowerCase();
-  const envPass = process.env.OPERATOR_PASSWORD || '@Gmsgandul210478';
-  const envName = process.env.OPERATOR_NAME || 'Operator GMSCO';
-  const envRole = process.env.OPERATOR_ROLE || 'Master Operator';
+  const envUser = cleanEnvValue(process.env.OPERATOR_USERNAME, 'gmsco').toLowerCase();
+  const envPass = cleanEnvValue(process.env.OPERATOR_PASSWORD, '@Gmsgandul210478');
+  const envName = cleanEnvValue(process.env.OPERATOR_NAME, 'Operator GMSCO');
+  const envRole = cleanEnvValue(process.env.OPERATOR_ROLE, 'Master Operator');
 
   const cleanInputUser = username.trim().toLowerCase();
   if (cleanInputUser === envUser && password === envPass) {

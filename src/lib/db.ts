@@ -1,11 +1,23 @@
 import { neon } from '@neondatabase/serverless';
 
+function cleanDbUrl(raw: string | undefined): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export function isDatabaseConfigured(): boolean {
-  return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0);
+  return cleanDbUrl(process.env.DATABASE_URL).length > 0;
 }
 
 export function getSql() {
-  const url = process.env.DATABASE_URL;
+  const url = cleanDbUrl(process.env.DATABASE_URL);
   if (!url) {
     throw new Error('DATABASE_URL belum dikonfigurasi di environment variables');
   }
