@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { DisplayScreen, ScreenRatio } from '@/lib/doorprize-types';
 import {
   loadAllScreens,
+  fetchScreensFromCloud,
   createScreen,
   updateScreen,
   deleteScreen,
@@ -14,6 +15,7 @@ import {
   DEFAULT_SCREENS,
 } from '@/lib/doorprize-screens';
 import { copyTextToClipboard } from '@/lib/clipboard';
+import { compressImageFile } from '@/lib/image-compress';
 import {
   Tv,
   Plus,
@@ -55,6 +57,11 @@ export const DisplayScreenManager: React.FC = () => {
 
   useEffect(() => {
     refreshScreens();
+    fetchScreensFromCloud().then((cloudScreens) => {
+      if (cloudScreens && cloudScreens.length > 0) {
+        setScreens(cloudScreens);
+      }
+    });
   }, []);
 
   const handleCopy = async (screen: DisplayScreen) => {
@@ -584,16 +591,22 @@ export const DisplayScreenManager: React.FC = () => {
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => {
+                      onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (file) {
-                          const reader = new FileReader();
-                          reader.onload = (ev) => {
-                            if (ev.target?.result) {
-                              setFormBackdropUrl(ev.target.result as string);
+                          try {
+                            const compressed = await compressImageFile(file, {
+                              maxWidth: 2048,
+                              maxHeight: 1200,
+                              preserveAlpha: false,
+                              quality: 0.84,
+                            });
+                            if (compressed) {
+                              setFormBackdropUrl(compressed);
                             }
-                          };
-                          reader.readAsDataURL(file);
+                          } catch {
+                            alert('Gagal memproses file gambar backdrop.');
+                          }
                         }
                       }}
                     />

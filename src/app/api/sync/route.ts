@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
         const sql = getSql();
         const msgJson = JSON.stringify(message);
         const isFullState = message.type === 'SYNC_FULL_STATE' && message.payload;
+        const isConfigSync = message.type === 'SYNC_CONFIG' && message.payload?.config;
 
         if (isFullState) {
           const stateJson = JSON.stringify(message.payload);
@@ -113,6 +114,27 @@ export async function POST(req: NextRequest) {
                 THEN doorprize_sync_state.latest_message
                 ELSE EXCLUDED.latest_message
               END,
+              seq = doorprize_sync_state.seq + 1,
+              updated_at = NOW()
+          `;
+        } else if (isConfigSync) {
+          const configJson = JSON.stringify(message.payload.config);
+          await sql`
+            INSERT INTO doorprize_sync_state (channel, latest_state, latest_message, seq, updated_at)
+            VALUES (
+              ${DEFAULT_CHANNEL},
+              jsonb_build_object('config', ${configJson}::jsonb),
+              ${msgJson}::jsonb,
+              1,
+              NOW()
+            )
+            ON CONFLICT (channel) DO UPDATE SET
+              latest_state = CASE
+                WHEN doorprize_sync_state.latest_state IS NOT NULL
+                THEN jsonb_set(doorprize_sync_state.latest_state, '{config}', ${configJson}::jsonb, true)
+                ELSE jsonb_build_object('config', ${configJson}::jsonb)
+              END,
+              latest_message = EXCLUDED.latest_message,
               seq = doorprize_sync_state.seq + 1,
               updated_at = NOW()
           `;

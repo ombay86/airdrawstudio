@@ -6,7 +6,7 @@ import { CURTAIN_PALETTES } from '@/lib/doorprize-themes';
 import { DEFAULT_EVENT_CONFIG, DEFAULT_PRIZES } from '@/lib/doorprize-defaults';
 import { getStoredSyncState, subscribeToSyncMessages, fetchServerSyncState } from '@/lib/doorprize-sync';
 import { getActiveProject } from '@/lib/doorprize-projects';
-import { loadAllScreens } from '@/lib/doorprize-screens';
+import { loadAllScreens, fetchScreensFromCloud } from '@/lib/doorprize-screens';
 import { doorprizeSound } from '@/lib/doorprize-audio';
 import { Gift, Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -106,18 +106,27 @@ export default function DedicatedOnAirPage() {
       setIsCurtainClosed(false);
     }
 
-    // Custom backdrop per screen settings
+    // Custom backdrop per screen settings (local + Cloud DB Neon Postgres)
     const bgUrlParam = params.get('bgUrl');
     const screenIdParam = params.get('screenId') || params.get('id');
 
-    if (bgUrlParam) {
-      setBackdropUrl(bgUrlParam);
-    } else if (screenIdParam) {
-      const allScreens = loadAllScreens();
-      const match = allScreens.find((s) => s.id === screenIdParam);
-      if (match?.backdropUrl) {
-        setBackdropUrl(match.backdropUrl);
+    const applyScreenBackdrop = (screensList: ReturnType<typeof loadAllScreens>) => {
+      if (!screensList || screensList.length === 0) return;
+      const match = screenIdParam
+        ? screensList.find((s) => s.id === screenIdParam)
+        : screensList.find((s) => Boolean(s.backdropUrl));
+      if (match && match.backdropUrl !== undefined) {
+        setBackdropUrl(match.backdropUrl || '');
       }
+    };
+
+    if (bgUrlParam && !bgUrlParam.startsWith('data:')) {
+      setBackdropUrl(bgUrlParam);
+    } else {
+      applyScreenBackdrop(loadAllScreens());
+      fetchScreensFromCloud().then((cloudScreens) => {
+        if (cloudScreens) applyScreenBackdrop(cloudScreens);
+      });
     }
 
     const ratioParam = params.get('ratio');
@@ -230,7 +239,9 @@ export default function DedicatedOnAirPage() {
       fetchServerSyncState().then((res) => {
         if (res?.latestState) {
           const s = res.latestState;
-          if (s.config) setConfig((prev) => (prev.eventName !== s.config.eventName ? s.config : prev));
+          if (s.config) {
+            setConfig((prev) => (JSON.stringify(prev) !== JSON.stringify(s.config) ? s.config : prev));
+          }
           if (s.allPrizes && s.allPrizes.length > 0) {
             setPrizes((prev) => (JSON.stringify(prev) !== JSON.stringify(s.allPrizes) ? s.allPrizes! : prev));
           }
@@ -262,6 +273,21 @@ export default function DedicatedOnAirPage() {
           if (msg.payload?.config) {
             setConfig(msg.payload.config);
           }
+          break;
+        }
+
+        case 'SYNC_SCREENS': {
+          fetchScreensFromCloud().then((cloudScreens) => {
+            if (!cloudScreens || typeof window === 'undefined') return;
+            const params = new URLSearchParams(window.location.search);
+            const screenIdParam = params.get('screenId') || params.get('id');
+            const match = screenIdParam
+              ? cloudScreens.find((s) => s.id === screenIdParam)
+              : cloudScreens.find((s) => Boolean(s.backdropUrl));
+            if (match) {
+              setBackdropUrl(match.backdropUrl || '');
+            }
+          });
           break;
         }
 

@@ -99,6 +99,51 @@ export function saveScreens(screens: DisplayScreen[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(screens));
   } catch {}
+  syncScreensToCloud(screens).catch(() => {});
+}
+
+export async function syncScreensToCloud(screens: DisplayScreen[]): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const res = await fetch('/api/screens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ screens }),
+    });
+    // Notify any connected /on-air tabs immediately
+    fetch('/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'SYNC_SCREENS',
+        payload: { updatedAt: Date.now() },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchScreensFromCloud(): Promise<DisplayScreen[] | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const res = await fetch('/api/screens', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.cloudEnabled && Array.isArray(data.screens)) {
+      if (data.screens.length > 0) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.screens));
+        } catch {}
+      }
+      return data.screens as DisplayScreen[];
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function clearAllScreens(): void {
@@ -106,6 +151,7 @@ export function clearAllScreens(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
   } catch {}
+  syncScreensToCloud([]).catch(() => {});
 }
 
 export function addPresetScreen(ratio: ScreenRatio = '10:3.5'): DisplayScreen[] {
@@ -161,6 +207,7 @@ export function deleteScreen(id: string): boolean {
 export function restoreDefaultScreens(): DisplayScreen[] {
   if (typeof window !== 'undefined') {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SCREENS));
+    syncScreensToCloud(DEFAULT_SCREENS).catch(() => {});
   }
   return DEFAULT_SCREENS;
 }
@@ -175,7 +222,8 @@ export function getScreenUrl(screen: DisplayScreen, origin?: string): string {
     bg: screen.bgMode,
     screenId: screen.id,
   });
-  if (screen.backdropUrl) {
+  // Never put huge base64 data: URLs into query string; /on-air fetches them from /api/screens via screenId
+  if (screen.backdropUrl && !screen.backdropUrl.startsWith('data:')) {
     params.set('bgUrl', screen.backdropUrl);
   }
   return `${base}/on-air?${params.toString()}`;

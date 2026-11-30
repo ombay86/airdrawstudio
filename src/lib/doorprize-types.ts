@@ -87,6 +87,7 @@ export interface OnAirSyncState {
 export type SyncMessageType =
   | 'SYNC_FULL_STATE'
   | 'SYNC_CONFIG'
+  | 'SYNC_SCREENS'
   | 'CMD_SPIN_START'
   | 'CMD_SPIN_TICK'
   | 'CMD_SPIN_FINISH'

@@ -51,5 +51,12 @@ export async function ensureDoorprizeTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS doorprize_screens (
+      id TEXT PRIMARY KEY,
+      screens JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
   tableEnsured = true;
 }

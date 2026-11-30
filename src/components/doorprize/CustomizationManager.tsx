@@ -6,6 +6,7 @@ import { THEME_PALETTES, CURTAIN_PALETTES } from '@/lib/doorprize-themes';
 import { DEFAULT_EVENT_CONFIG } from '@/lib/doorprize-defaults';
 import { broadcastConfig } from '@/lib/doorprize-sync';
 import { doorprizeSound } from '@/lib/doorprize-audio';
+import { compressImageFile } from '@/lib/image-compress';
 import {
   Palette,
   Image as ImageIcon,
@@ -94,8 +95,8 @@ export const CustomizationManager: React.FC<CustomizationManagerProps> = ({
     updateDraft(next);
   };
 
-  // Handle Logo Upload (Converts to Base64 data URL for offline portability)
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle Logo Upload (Compressed WebP/PNG data URL so it syncs fast via Vercel + Neon)
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -104,23 +105,24 @@ export const CustomizationManager: React.FC<CustomizationManagerProps> = ({
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Ukuran file maksimal 5 MB agar performa tetap cepat!');
+    if (file.size > 10 * 1024 * 1024) {
+      alert('Ukuran file maksimal 10 MB!');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 1200,
+        maxHeight: 500,
+        preserveAlpha: true,
+        quality: 0.9,
+      });
       if (dataUrl) {
-        const next = {
-          ...draftConfig,
-          logoUrl: dataUrl,
-        };
-        updateDraft(next);
+        updateDraft({ ...draftConfig, logoUrl: dataUrl });
       }
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      alert('Gagal memproses file logo.');
+    }
   };
 
   const handleResetLogo = () => {

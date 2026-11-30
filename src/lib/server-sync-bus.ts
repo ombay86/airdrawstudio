@@ -39,6 +39,15 @@ export function setLatestMessage(message: SyncMessage) {
     globalForSync.__DOORPRIZE_SYNC_BUS__.latestMessage = message;
     if (message.type === 'SYNC_FULL_STATE' && message.payload) {
       globalForSync.__DOORPRIZE_SYNC_BUS__.latestState = message.payload as OnAirSyncState;
+    } else if (message.type === 'SYNC_CONFIG' && message.payload?.config) {
+      const current = globalForSync.__DOORPRIZE_SYNC_BUS__.latestState;
+      if (current) {
+        globalForSync.__DOORPRIZE_SYNC_BUS__.latestState = {
+          ...current,
+          config: message.payload.config,
+          timestamp: Date.now(),
+        };
+      }
     }
   }
 }
